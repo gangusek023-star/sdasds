@@ -71,6 +71,8 @@ export function Toolbar({ onFit }: { onFit: () => void }) {
           <Divider />
         </>
       )}
+      {isDesktop && (
+        <>
       <Tool icon={SplitSquareHorizontal} label="Podziel (S)" onClick={commands.splitAtPlayhead} />
       <Tool icon={Trash2} label="Usuń (Del)" disabled={!hasSelection} onClick={() => commands.deleteSelection()} />
       <button
@@ -102,6 +104,8 @@ export function Toolbar({ onFit }: { onFit: () => void }) {
         disabled={clip?.type !== 'video' || clip.linkedClipId !== null}
         onClick={() => clip && commands.detachAudio(clip.id)}
       />
+        </>
+      )}
       <Tool icon={BookmarkPlus} label="Dodaj marker (M)" onClick={() => store.addMarker(useEditorUIStore.getState().playhead)} />
       <Divider />
       <Tool icon={Magnet} label="Przyciąganie" pressed={snapping} onClick={ui.toggleSnapping} />

@@ -1,3 +1,4 @@
+import { Plus } from 'lucide-react';
 import {
   useCallback,
   useEffect,
@@ -8,6 +9,7 @@ import {
   type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { transitionBefore } from '@/engine/scene';
+import { useCenteredPlayhead } from '@/hooks/useCenteredPlayhead';
 import { useDragClip } from '@/hooks/useDragClip';
 import { useIsDesktop } from '@/hooks/useMediaQuery';
 import { followPointer } from '@/hooks/usePointerDrag';
@@ -102,11 +104,15 @@ export function Timeline() {
   const selectedIds = useEditorUIStore((state) => state.selectedClipIds);
   const tool = useEditorUIStore((state) => state.tool);
   const scroller = useRef<HTMLDivElement>(null);
-  const [view, setView] = useState({ start: 0, width: 800 });
+  const [view, setView] = useState({ start: 0, width: 800, full: 0 });
   const [lasso, setLasso] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   /** The click that ends a lasso must not move the playhead. */
   const lassoUsed = useRef(false);
-  const headerWidth = isDesktop ? 176 : 44;
+  const headerWidth = isDesktop ? 176 : 40;
+  const centered = !isDesktop;
+  /** Room before time zero, so that it can reach the middle of the screen. */
+  const lead = centered ? Math.max(0, view.full / 2 - headerWidth) : 0;
+  const onCenteredScroll = useCenteredPlayhead(scroller, centered, view.full);
   const snap = useSnapping();
 
   const getScroller = useCallback(() => scroller.current, []);
@@ -123,10 +129,14 @@ export function Timeline() {
   const updateView = useCallback(() => {
     const element = scroller.current;
     if (!element) return;
-    const start = Math.floor(element.scrollLeft / VIEW_STEP) * VIEW_STEP;
+    const offset = centered ? element.scrollLeft - element.clientWidth / 2 : element.scrollLeft;
+    const start = Math.floor(offset / VIEW_STEP) * VIEW_STEP;
     const width = Math.ceil(element.clientWidth / VIEW_STEP) * VIEW_STEP;
-    setView((old) => (old.start === start && old.width === width ? old : { start, width }));
-  }, []);
+    const full = element.clientWidth;
+    setView((old) =>
+      old.start === start && old.width === width && old.full === full ? old : { start, width, full },
+    );
+  }, [centered]);
 
   useLayoutEffect(() => {
     updateView();
@@ -140,6 +150,10 @@ export function Timeline() {
   const zoomAround = useCallback((nextScale: number, clientX: number) => {
     const element = scroller.current;
     if (!element) return;
+    if (centered) {
+      useEditorUIStore.getState().setTimelineScale(nextScale);
+      return;
+    }
     const header = element.querySelector('[data-headers]')?.clientWidth ?? 0;
     const offset = clientX - element.getBoundingClientRect().left - header;
     const time = (element.scrollLeft + offset) / useEditorUIStore.getState().timelineScale;
@@ -147,7 +161,7 @@ export function Timeline() {
     requestAnimationFrame(() => {
       element.scrollLeft = time * useEditorUIStore.getState().timelineScale - offset;
     });
-  }, []);
+  }, [centered]);
 
   // React attaches wheel and touch listeners as passive, which cannot stop page zoom.
   useEffect(() => {
@@ -196,31 +210,32 @@ export function Timeline() {
     () =>
       useEditorUIStore.subscribe((state) => {
         const element = scroller.current;
-        if (!element || !state.isPlaying) return;
+        if (!element || !state.isPlaying || centered) return;
         const x = state.playhead * state.timelineScale;
         const visible = element.clientWidth - headerWidth;
         if (x < element.scrollLeft || x > element.scrollLeft + visible - 24) {
           element.scrollLeft = Math.max(0, x - 40);
         }
       }),
-    [headerWidth],
+    [headerWidth, centered],
   );
 
-  const contentWidth = Math.max(view.width, (project.duration + 10) * scale + 200);
+  const contentWidth = centered
+    ? lead + project.duration * scale + view.full / 2
+    : Math.max(view.width, (project.duration + 10) * scale + 200);
   const rows = useMemo(() => project.tracks.toReversed(), [project.tracks]);
   const viewStart = Math.max(0, view.start - VIEW_STEP);
   const viewEnd = view.start + view.width + VIEW_STEP * 2;
   const selection = useMemo(() => new Set(selectedIds), [selectedIds]);
 
   const timeAt = (clientX: number): number => {
-    const element = scroller.current;
-    if (!element) return 0;
-    const x = clientX - element.getBoundingClientRect().left - headerWidth + element.scrollLeft;
-    return Math.max(0, x / useEditorUIStore.getState().timelineScale);
+    const lanes = scroller.current?.querySelector('[data-lanes]');
+    if (!lanes) return 0;
+    return Math.max(0, (clientX - lanes.getBoundingClientRect().left) / useEditorUIStore.getState().timelineScale);
   };
 
   const scrub = (event: ReactPointerEvent) => {
-    if (event.button !== 0) return;
+    if (event.button !== 0 || centered) return;
     const ui = useEditorUIStore.getState();
     ui.pause();
     const seek = (clientX: number) => {
@@ -276,7 +291,10 @@ export function Timeline() {
   };
 
   const onLaneClick = (event: React.MouseEvent) => {
-    if (!isDesktop) useEditorUIStore.getState().clearSelection();
+    if (centered) {
+      useEditorUIStore.getState().clearSelection();
+      return;
+    }
     const { duration, fps } = useProjectStore.getState().project;
     if (lassoUsed.current) return;
     useEditorUIStore.getState().setPlayhead(clamp(snapToFrame(timeAt(event.clientX), fps), 0, duration));
@@ -305,11 +323,16 @@ export function Timeline() {
   return (
     <section className="flex h-full min-h-0 flex-col bg-app" aria-label="Oś czasu">
       <Toolbar onFit={fitToView} />
+      <div className="relative flex min-h-0 flex-1 flex-col">
       <div
         ref={scroller}
         data-testid="timeline-scroller"
-        className="relative min-h-0 flex-1 overflow-auto"
-        onScroll={updateView}
+        className={`relative min-h-0 flex-1 overflow-auto ${centered ? 'no-scrollbar' : ''}`}
+        onScroll={() => {
+          updateView();
+          onCenteredScroll();
+        }}
+        onPointerDown={() => centered && useEditorUIStore.getState().pause()}
         onDragOver={(event) => {
           if (event.dataTransfer.types.includes(ASSET_DRAG_TYPE)) event.preventDefault();
         }}
@@ -326,10 +349,10 @@ export function Timeline() {
               <TrackHeader key={track.id} track={track} compact={!isDesktop} />
             ))}
           </div>
-          <div className="relative grow">
+          <div className="relative grow" style={{ marginLeft: lead }}>
             <div
               data-testid="ruler"
-              className="sticky top-0 z-[15] cursor-pointer touch-none border-b border-line bg-panel"
+              className={`sticky top-0 z-[15] border-b border-line bg-panel ${centered ? '' : 'cursor-pointer touch-none'}`}
               style={{ height: RULER_HEIGHT }}
               onPointerDown={scrub}
             >
@@ -373,16 +396,40 @@ export function Timeline() {
                   })}
                 </div>
               ))}
-              {project.duration === 0 && (
+              {project.duration === 0 && isDesktop && (
                 <p className="pointer-events-none absolute inset-0 flex items-center pl-6 text-zinc-500">
                   Dodaj media, a pojawią się tutaj.
                 </p>
               )}
               {lasso && <div className="absolute z-20 border border-accent bg-accent/10" style={lasso} />}
             </div>
-            <Playhead scale={scale} />
+            {!centered && <Playhead scale={scale} />}
           </div>
         </div>
+      </div>
+      {centered && (
+        <div
+          data-testid="playhead"
+          className="pointer-events-none absolute inset-y-0 left-1/2 z-20 -ml-px w-0.5 rounded-full bg-white shadow-[0_0_6px_rgba(0,0,0,0.8)]"
+        />
+      )}
+      {centered && (
+        <button
+          type="button"
+          aria-label="Dodaj media"
+          className={`absolute z-30 flex items-center justify-center gap-2 rounded-xl bg-white font-semibold text-app shadow-lg ${
+            project.duration === 0 ? 'inset-x-12 top-1/2 h-14 -translate-y-1/2 text-base' : 'bottom-2 right-2 h-11 w-11'
+          }`}
+          onClick={() => {
+            const ui = useEditorUIStore.getState();
+            ui.setAssetTab('media');
+            ui.setSheet('assets');
+          }}
+        >
+          <Plus className="h-6 w-6" />
+          {project.duration === 0 && 'Dodaj filmy i zdjęcia'}
+        </button>
+      )}
       </div>
     </section>
   );

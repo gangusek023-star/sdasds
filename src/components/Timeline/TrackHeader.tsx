@@ -1,13 +1,38 @@
-import { Eye, EyeOff, Lock, LockOpen, MoreVertical, Volume2, VolumeX } from 'lucide-react';
+import {
+  AudioLines,
+  Eye,
+  EyeOff,
+  Film,
+  Layers2,
+  Lock,
+  LockOpen,
+  MoreVertical,
+  Palette,
+  Sparkles,
+  Type,
+  Volume2,
+  VolumeX,
+  type LucideIcon,
+} from 'lucide-react';
 import { DropdownMenu } from 'radix-ui';
 import { useProjectStore } from '@/store/useProjectStore';
-import type { Track } from '@/types/editor';
+import type { Track, TrackType } from '@/types/editor';
+
+const TYPE_ICONS: Record<TrackType, LucideIcon> = {
+  video: Film,
+  overlay: Layers2,
+  audio: AudioLines,
+  text: Type,
+  effect: Sparkles,
+  adjustment: Palette,
+};
 
 const small = 'icon-button !h-7 !w-7';
 
 export function TrackHeader({ track, compact }: { track: Track; compact: boolean }) {
   const { updateTrack, removeTrack, moveTrack } = useProjectStore.getState();
   const isAudio = track.type === 'audio';
+  const TypeIcon = TYPE_ICONS[track.type];
   const hasSound = isAudio || track.type === 'video' || track.type === 'overlay';
 
   const mute = hasSound && {
@@ -29,7 +54,7 @@ export function TrackHeader({ track, compact }: { track: Track; compact: boolean
 
   return (
     <div
-      className="flex items-center border-b border-line bg-panel pl-2"
+      className={`flex items-center border-b border-line bg-panel ${compact ? 'justify-center' : 'pl-2'}`}
       style={{ height: track.height }}
       title={track.name}
     >
@@ -56,7 +81,7 @@ export function TrackHeader({ track, compact }: { track: Track; compact: boolean
             ) : !track.visible && visibility ? (
               visibility.icon
             ) : (
-              <span className="text-[10px] font-semibold">{track.name.slice(0, 2).toUpperCase()}</span>
+              <TypeIcon className="h-[1.1rem] w-[1.1rem] text-zinc-400" />
             )
           ) : (
             <MoreVertical className="h-4 w-4" />

@@ -144,7 +144,12 @@ export type FilterPreset =
   | 'warm'
   | 'cool'
   | 'highContrast'
-  | 'film';
+  | 'film'
+  | 'golden'
+  | 'teal'
+  | 'faded'
+  | 'noir'
+  | 'vivid';
 
 export interface ClipFilter {
   preset: FilterPreset;
@@ -198,7 +203,12 @@ export type EffectType =
   | 'pixelate'
   | 'zoom'
   | 'neon'
-  | 'blackAndWhite';
+  | 'blackAndWhite'
+  | 'mirror'
+  | 'kaleidoscope'
+  | 'lightLeak'
+  | 'duotone'
+  | 'halftone';
 
 export interface Effect {
   id: Id;
@@ -252,7 +262,11 @@ export type TransitionType =
   | 'wipe'
   | 'zoomIn'
   | 'zoomOut'
-  | 'blurDissolve';
+  | 'blurDissolve'
+  | 'circle'
+  | 'glitch'
+  | 'spin'
+  | 'flash';
 
 /** "None" is represented by `null` on the clip. */
 export interface Transition {

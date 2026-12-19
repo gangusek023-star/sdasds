@@ -42,7 +42,12 @@ class PlaybackEngine {
       } else if (state.playhead !== previous.playhead && !this.ownUpdate) {
         if (state.isPlaying) this.restart();
         this.requestRender();
-      } else if (state.previewQuality !== previous.previewQuality) this.requestRender();
+      } else if (
+        state.previewQuality !== previous.previewQuality ||
+        state.previewTime !== previous.previewTime
+      ) {
+        this.requestRender();
+      }
     });
     document.fonts.addEventListener('loadingdone', () => {
       clearRasterCache();
@@ -124,8 +129,8 @@ class PlaybackEngine {
     this.renderQueued = true;
     requestAnimationFrame(() => {
       this.renderQueued = false;
-      const { isPlaying, playhead } = useEditorUIStore.getState();
-      if (!isPlaying && !this.suspended) this.draw(playhead, 1, false);
+      const { isPlaying, playhead, previewTime } = useEditorUIStore.getState();
+      if (!isPlaying && !this.suspended) this.draw(previewTime ?? playhead, 1, false);
     });
   }
 

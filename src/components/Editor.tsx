@@ -1,4 +1,3 @@
-import { ChevronDown, SlidersHorizontal } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useAutosave } from '@/hooks/useAutosave';
 import { useKeyboardShortcuts } from '@/hooks/useKeyboardShortcuts';
@@ -8,14 +7,15 @@ import { useEditorUIStore } from '@/store/useEditorUIStore';
 import { ASSET_TABS, AssetContent, AssetPanel } from './AssetPanel/AssetPanel';
 import { importAndPlace } from './AssetPanel/MediaTab';
 import { Inspector } from './Inspector/Inspector';
+import { BottomBar } from './Mobile/BottomBar';
+import { BottomSheet } from './Mobile/BottomSheet';
 import { ExportModal } from './Modals/ExportModal';
+import { MontageModal } from './Modals/MontageModal';
 import { ShortcutsModal } from './Modals/ShortcutsModal';
 import { Player } from './Player/Player';
 import { Timeline } from './Timeline/Timeline';
 import { TopBar } from './TopBar/TopBar';
 import { Splitter } from './ui/Splitter';
-
-type Sheet = 'assets' | 'inspector' | null;
 
 function DesktopLayout() {
   const [assets, setAssets] = useState(340);
@@ -42,60 +42,36 @@ function DesktopLayout() {
   );
 }
 
-function MobileLayout({ sheet, setSheet }: { sheet: Sheet; setSheet: (sheet: Sheet) => void }) {
+function MobileLayout() {
+  const sheet = useEditorUIStore((state) => state.sheet);
   const tab = useEditorUIStore((state) => state.assetTab);
   const clip = useSelectedClip();
-  const { setAssetTab } = useEditorUIStore.getState();
-  const title = sheet === 'assets' ? ASSET_TABS.find(({ id }) => id === tab)?.label : clip ? 'Edycja klipu' : 'Projekt';
+  const { setSheet } = useEditorUIStore.getState();
+  const title =
+    sheet === 'assets' ? ASSET_TABS.find(({ id }) => id === tab)?.label : clip ? 'Edycja klipu' : 'Format projektu';
   return (
-    <div className="flex min-h-0 flex-1 flex-col landscape:flex-row">
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div className="relative flex min-h-0 flex-1 flex-col landscape:flex-row">
+      {/* The player shrinks with an open sheet, so the picture always stays in view. */}
+      <div
+        className={`flex min-h-0 min-w-0 flex-col landscape:!h-auto landscape:flex-1 ${sheet ? 'h-[calc(50dvh-3rem)] shrink-0' : 'flex-1'}`}
+      >
         <Player />
       </div>
-      {/* The sheet replaces the timeline, so the picture stays visible while editing. */}
-      <div className="flex h-[46%] min-w-0 shrink-0 flex-col landscape:h-auto landscape:w-1/2">
-        <div className="relative min-h-0 flex-1">
+      <div
+        className="flex h-[44%] min-w-0 shrink-0 flex-col landscape:h-auto landscape:w-1/2"
+        // Covered by the sheet, so it must not take focus. React 18 has no typing for `inert`.
+        {...(sheet ? { inert: '' } : {})}
+      >
+        <div className="min-h-0 flex-1">
           <Timeline />
-          {sheet && (
-            <div className="absolute inset-0 z-40 flex flex-col border-t border-line bg-panel" data-testid="sheet">
-              <div className="flex shrink-0 items-center justify-between border-b border-line pl-4 pr-1">
-                <h2 className="font-medium text-white">{title}</h2>
-                <button type="button" className="icon-button !h-11 !w-11" aria-label="Zamknij panel" onClick={() => setSheet(null)}>
-                  <ChevronDown className="h-5 w-5" />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1">{sheet === 'assets' ? <AssetContent /> : <Inspector />}</div>
-            </div>
-          )}
         </div>
-        <nav className="no-scrollbar flex shrink-0 overflow-x-auto border-t border-line bg-panel" aria-label="Narzędzia">
-          <button
-            type="button"
-            className={`flex min-w-[4.25rem] flex-1 flex-col items-center gap-1 py-2 text-[11px] ${sheet === 'inspector' ? 'text-accent' : clip ? 'text-white' : 'text-zinc-400'}`}
-            onClick={() => setSheet(sheet === 'inspector' ? null : 'inspector')}
-          >
-            <SlidersHorizontal className="h-5 w-5" />
-            {clip ? 'Edytuj' : 'Projekt'}
-          </button>
-          {ASSET_TABS.map(({ id, label, icon: Icon }) => {
-            const active = sheet === 'assets' && tab === id;
-            return (
-              <button
-                key={id}
-                type="button"
-                className={`flex min-w-[4.25rem] flex-1 flex-col items-center gap-1 py-2 text-[11px] ${active ? 'text-accent' : 'text-zinc-400'}`}
-                onClick={() => {
-                  setAssetTab(id);
-                  setSheet(active ? null : 'assets');
-                }}
-              >
-                <Icon className="h-5 w-5" />
-                {label}
-              </button>
-            );
-          })}
-        </nav>
+        <BottomBar />
       </div>
+      {sheet && (
+        <BottomSheet title={title ?? ''} onClose={() => setSheet(null)}>
+          {sheet === 'assets' ? <AssetContent /> : <Inspector />}
+        </BottomSheet>
+      )}
     </div>
   );
 }
@@ -113,7 +89,7 @@ function Notice() {
     <button
       type="button"
       role="status"
-      className="fixed inset-x-4 bottom-20 z-[60] mx-auto w-fit max-w-md whitespace-pre-line rounded-lg border border-line bg-card px-4 py-3 text-left shadow-2xl"
+      className="fixed inset-x-4 top-14 z-[60] mx-auto lg:bottom-20 lg:top-auto w-fit max-w-md whitespace-pre-line rounded-lg border border-line bg-card px-4 py-3 text-left shadow-2xl"
       onClick={dismissNotice}
     >
       {notice.text}
@@ -126,7 +102,6 @@ export function Editor({ onClose }: { onClose: () => void }) {
   const modal = useEditorUIStore((state) => state.modal);
   const { closeModal } = useEditorUIStore.getState();
   const { status, saveNow } = useAutosave();
-  const [sheet, setSheet] = useState<Sheet>('assets');
   const [dropping, setDropping] = useState(false);
   useKeyboardShortcuts();
 
@@ -134,7 +109,7 @@ export function Editor({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     window.handleAndroidBack = () => {
-      const { modal: open, selectedClipIds, clearSelection } = useEditorUIStore.getState();
+      const { modal: open, sheet, setSheet, selectedClipIds, clearSelection } = useEditorUIStore.getState();
       // A running export keeps its dialog; it can only be cancelled with the button.
       if (open) {
         if (!document.querySelector('[role="progressbar"]')) closeModal();
@@ -169,13 +144,14 @@ export function Editor({ onClose }: { onClose: () => void }) {
       }}
     >
       <TopBar saveStatus={status} onClose={close} />
-      {isDesktop ? <DesktopLayout /> : <MobileLayout sheet={sheet} setSheet={setSheet} />}
+      {isDesktop ? <DesktopLayout /> : <MobileLayout />}
       {dropping && (
         <div className="pointer-events-none fixed inset-3 z-50 flex items-center justify-center rounded-xl border-2 border-dashed border-accent bg-app/80 text-lg text-white">
           Upuść pliki, aby je zaimportować
         </div>
       )}
       {modal === 'export' && <ExportModal onClose={closeModal} />}
+      {modal === 'montage' && <MontageModal onClose={closeModal} />}
       {modal === 'shortcuts' && <ShortcutsModal onClose={closeModal} />}
       <Notice />
     </div>

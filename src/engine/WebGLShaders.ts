@@ -279,6 +279,37 @@ void main() {
     vec3 hue = 0.5 + 0.5 * cos(6.28318 * (uv.x + uv.y * 0.5 + u_time * 0.15 + vec3(0.0, 0.33, 0.67)));
     c = tap(uv);
     c.rgb = mix(c.rgb, c.rgb * 0.15 + hue * edge * 1.6 * c.a, u_amount);
+  } else if (u_type == 11) { // mirror
+    vec2 m = vec2(uv.x < 0.5 ? uv.x : 1.0 - uv.x, uv.y);
+    c = mix(tap(uv), tap(m), smoothstep(0.0, 0.3, u_amount));
+  } else if (u_type == 12) { // kaleidoscope
+    float aspect = u_canvas.x / u_canvas.y;
+    vec2 p = (uv - 0.5) * vec2(aspect, 1.0);
+    float slices = 4.0 + floor(u_amount * 8.0);
+    float sector = 6.2831853 / slices;
+    float a = abs(mod(atan(p.y, p.x) + u_time * 0.2, sector) - sector * 0.5);
+    vec2 q = length(p) * vec2(cos(a), sin(a)) / vec2(aspect, 1.0);
+    c = texture(u_texture, abs(fract((q + 0.5) * 0.5) * 2.0 - 1.0));
+  } else if (u_type == 13) { // light leak
+    c = tap(uv);
+    float sweep = 0.5 + 0.5 * sin(u_time * 0.7);
+    float glow = exp(-pow((uv.x + uv.y * 0.35 - 1.25 * sweep) * 2.6, 2.0)) + 0.5 * exp(-pow((uv.x - 1.05 + 0.2 * sin(u_time)) * 4.0, 2.0));
+    vec3 leak = mix(vec3(1.0, 0.35, 0.1), vec3(1.0, 0.75, 0.35), uv.y) * glow * u_amount;
+    c.rgb = c.a - (c.a - c.rgb) * (1.0 - clamp(leak, 0.0, 1.0));
+  } else if (u_type == 14) { // duotone
+    c = tap(uv);
+    float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+    vec3 toned = mix(vec3(0.16, 0.03, 0.42), vec3(1.0, 0.72, 0.36), smoothstep(0.05, 0.95, l)) * c.a;
+    c.rgb = mix(c.rgb, toned, u_amount);
+  } else if (u_type == 15) { // halftone
+    float size = u_canvas.y / mix(140.0, 45.0, u_amount);
+    vec2 p = mat2(0.866, -0.5, 0.5, 0.866) * uv * u_canvas / size;
+    vec2 center = (floor(p) + 0.5) * size * mat2(0.866, -0.5, 0.5, 0.866);
+    c = tap(uv);
+    vec4 cell = tap(center / u_canvas);
+    float l = dot(cell.rgb, vec3(0.299, 0.587, 0.114));
+    float ink = smoothstep(0.02, -0.08, length(fract(p) - 0.5) - 0.72 * sqrt(1.0 - clamp(l, 0.0, 1.0)));
+    c.rgb = mix(c.rgb, mix(min(vec3(1.0), cell.rgb * 1.25 + 0.15), cell.rgb * 0.2, ink), min(1.0, u_amount * 1.5)) * c.a;
   } else { // black and white
     c = tap(uv);
     c.rgb = mix(c.rgb, vec3(dot(c.rgb, vec3(0.299, 0.587, 0.114))), u_amount);
@@ -326,6 +357,33 @@ void main() {
   } else if (u_type == 9) {
     vec4 zoomed = tap(u_from, (v_uv - 0.5) / max(0.001, 1.0 - e * 0.6) + 0.5);
     outColor = mix(zoomed, tap(u_to, (v_uv - 0.5) / (2.0 - e) + 0.5), smoothstep(0.2, 0.7, p));
+  } else if (u_type == 11) {
+    vec2 ratio = vec2(float(textureSize(u_from, 0).x) / float(textureSize(u_from, 0).y), 1.0);
+    float reach = length(ratio) * 0.5;
+    outColor = mix(b, a, smoothstep(e * reach * 1.05 - 0.02, e * reach * 1.05, length((v_uv - 0.5) * ratio)));
+  } else if (u_type == 12) {
+    float strength = sin(p * 3.14159);
+    float band = floor(v_uv.y * 18.0);
+    float tick = floor(p * 14.0);
+    float shift = (fract(sin(dot(vec2(band, tick), vec2(12.9898, 78.233))) * 43758.5453) - 0.5) * 0.3 * strength;
+    vec2 uv = vec2(fract(v_uv.x + shift), v_uv.y);
+    float d = 0.02 * strength;
+    vec4 g = p < 0.5 ? texture(u_from, uv) : texture(u_to, uv);
+    vec4 r = p < 0.5 ? texture(u_from, uv + vec2(d, 0.0)) : texture(u_to, uv + vec2(d, 0.0));
+    vec4 l = p < 0.5 ? texture(u_from, uv - vec2(d, 0.0)) : texture(u_to, uv - vec2(d, 0.0));
+    outColor = vec4(r.r, g.g, l.b, g.a);
+  } else if (u_type == 13) {
+    vec2 ratio = vec2(float(textureSize(u_from, 0).x) / float(textureSize(u_from, 0).y), 1.0);
+    float angle = p < 0.5 ? e * 3.14159 : (e - 1.0) * 3.14159;
+    float zoom = 1.0 + sin(p * 3.14159) * 0.8;
+    float c = cos(angle), s = sin(angle);
+    vec2 q = mat2(c, s, -s, c) * ((v_uv - 0.5) * ratio) / zoom / ratio + 0.5;
+    q = 1.0 - abs(1.0 - mod(q, 2.0));
+    outColor = p < 0.5 ? texture(u_from, q) : texture(u_to, q);
+  } else if (u_type == 14) {
+    vec4 base = p < 0.5 ? a : b;
+    float light = pow(1.0 - abs(p * 2.0 - 1.0), 1.5);
+    outColor = vec4(base.rgb + (base.a - base.rgb) * light, base.a);
   } else {
     float r = sin(p * 3.14159) * 0.05;
     outColor = mix(soft(u_from, r), soft(u_to, r), p);
@@ -362,6 +420,11 @@ export const EFFECT_INDEX: Record<Exclude<EffectType, 'blur'>, number> = {
   zoom: 8,
   neon: 9,
   blackAndWhite: 10,
+  mirror: 11,
+  kaleidoscope: 12,
+  lightLeak: 13,
+  duotone: 14,
+  halftone: 15,
 };
 
 export const TRANSITION_INDEX: Record<TransitionType, number> = {
@@ -376,4 +439,8 @@ export const TRANSITION_INDEX: Record<TransitionType, number> = {
   zoomIn: 8,
   zoomOut: 9,
   blurDissolve: 10,
+  circle: 11,
+  glitch: 12,
+  spin: 13,
+  flash: 14,
 };

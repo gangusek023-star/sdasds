@@ -17,6 +17,22 @@
   textarea {
     @apply select-text;
   }
+  /* Comfortable targets for fingers. */
+  @media (pointer: coarse) {
+    .icon-button {
+      min-width: 2.5rem;
+      min-height: 2.5rem;
+    }
+    .field {
+      min-height: 2.75rem;
+      font-size: 1rem;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .sheet {
+      animation: none;
+    }
+  }
   * {
     scrollbar-width: thin;
     scrollbar-color: #3a3a48 transparent;
@@ -50,6 +66,15 @@
   }
   .menu-item {
     @apply flex cursor-default items-center justify-between gap-6 rounded px-2.5 py-2 outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-line;
+  }
+  .sheet {
+    animation: sheet-in 180ms ease-out;
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(30%);
+      opacity: 0;
+    }
   }
   .no-scrollbar {
     scrollbar-width: none;

@@ -29,6 +29,11 @@ Aplikacja działa od Androida 10 i nie ma dostępu do internetu. Workflow podpis
 testowym, który za każdym razem jest inny. Nowszą wersję można więc zainstalować dopiero po
 odinstalowaniu starej, a to usuwa projekty. Przed stałym używaniem skonfiguruj własny klucz.
 
+## Muzyka
+
+Utwory w `public/music` są oryginalne. Komponuje je skrypt `tools/make_music.py`, bez cudzych
+nagrań, sampli i melodii.
+
 ## Architektura
 
 - `src/types` – model danych, `src/store` – stan, Undo/Redo i operacje montażowe

@@ -19,6 +19,11 @@ export const EFFECT_LABELS: Record<EffectType, string> = {
   zoom: 'Zoom',
   neon: 'Neon',
   blackAndWhite: 'Czerń i biel',
+  mirror: 'Lustro',
+  kaleidoscope: 'Kalejdoskop',
+  lightLeak: 'Smugi światła',
+  duotone: 'Dwa kolory',
+  halftone: 'Komiks',
 };
 
 export const TRANSITION_LABELS: Record<TransitionType, string> = {
@@ -33,6 +38,10 @@ export const TRANSITION_LABELS: Record<TransitionType, string> = {
   zoomIn: 'Przybliżenie',
   zoomOut: 'Oddalenie',
   blurDissolve: 'Rozmycie',
+  circle: 'Koło',
+  glitch: 'Glitch',
+  spin: 'Obrót',
+  flash: 'Błysk',
 };
 
 export interface TextPreset {

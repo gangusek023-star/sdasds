@@ -23,6 +23,7 @@ function addPreset(preset: TextPreset): void {
   if (!id) return;
   ui.selectClips([id]);
   ui.setInspectorTab('content');
+  ui.setSheet('inspector');
   // At its first moment an animated text is still invisible.
   const placed = findClip(useProjectStore.getState().project, id)?.clip;
   if (placed && preset.entrance) ui.setPlayhead(placed.startTime + ENTRANCE_SECONDS);

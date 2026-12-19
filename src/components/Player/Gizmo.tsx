@@ -1,7 +1,8 @@
 import { RotateCw } from 'lucide-react';
-import { useState, type PointerEvent as ReactPointerEvent } from 'react';
+import { useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import { isVisualClip, sceneAt, sceneClips } from '@/engine/scene';
 import { playbackEngine } from '@/engine/PlaybackEngine';
+import { usePinch } from '@/hooks/usePinch';
 import { useSelectedClip } from '@/hooks/useSelection';
 import { setClipValues } from '@/store/clipProperties';
 import { useEditorUIStore } from '@/store/useEditorUIStore';
@@ -44,6 +45,28 @@ export function Gizmo({ scale }: { scale: number }) {
       : null;
   const box = clip && !isPlaying ? clipBox(project, clip, playhead) : null;
 
+  const pinchStart = useRef<ClipBox | null>(null);
+  const pinch = usePinch({
+    onStart: () => {
+      // The first finger has already started a move; the gesture replaces it.
+      useProjectStore.getState().cancelTransaction();
+      pinchStart.current = box;
+      useProjectStore.getState().beginTransaction('Przekształcenie');
+    },
+    onChange: ({ factor, turn }) => {
+      const from = pinchStart.current?.transform;
+      if (!clip || !from) return;
+      const raw = from.rotation + turn;
+      const nearest = Math.round(raw / 90) * 90;
+      setClipValues(clip.id, {
+        scaleX: Math.max(MIN_SCALE, from.scaleX * factor),
+        scaleY: Math.max(MIN_SCALE, from.scaleY * factor),
+        rotation: Math.abs(raw - nearest) < 5 ? nearest : Math.round(raw),
+      });
+    },
+    onEnd: () => useProjectStore.getState().commitTransaction(),
+  });
+
   const pointOf = (event: { clientX: number; clientY: number }, area: Element) => {
     const rect = area.getBoundingClientRect();
     return {
@@ -81,6 +104,7 @@ export function Gizmo({ scale }: { scale: number }) {
     useProjectStore.getState().beginTransaction('Przekształcenie');
 
     const onMove = (move: PointerEvent) => {
+      if (pinch.active.current) return;
       const point = pointOf(move, area);
       // Entrance animations offset the picture; only the base value is edited.
       const live = findClip(useProjectStore.getState().project, target.id)?.clip;
@@ -138,7 +162,7 @@ export function Gizmo({ scale }: { scale: number }) {
       element.removeEventListener('pointermove', onMove as EventListener);
       element.removeEventListener('lostpointercapture', onEnd);
       setGuides({ x: null, y: null });
-      useProjectStore.getState().commitTransaction();
+      if (!pinch.active.current) useProjectStore.getState().commitTransaction();
     };
     element.addEventListener('pointermove', onMove as EventListener);
     element.addEventListener('lostpointercapture', onEnd);
@@ -197,6 +221,7 @@ export function Gizmo({ scale }: { scale: number }) {
   return (
     <div
       data-gizmo-area
+      {...pinch.handlers}
       className={`absolute inset-0 touch-none ${pickClipId ? 'cursor-crosshair' : ''}`}
       onPointerDown={onAreaDown}
     >

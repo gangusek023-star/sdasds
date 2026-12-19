@@ -2,6 +2,7 @@ import { Link2, Timer } from 'lucide-react';
 import { ContextMenu } from 'radix-ui';
 import { memo, type PointerEvent as ReactPointerEvent } from 'react';
 import { keyframeTimes } from '@/store/clipProperties';
+import * as smart from '@/store/smartCommands';
 import * as commands from '@/store/timelineCommands';
 import { useEditorUIStore } from '@/store/useEditorUIStore';
 import { useProjectStore } from '@/store/useProjectStore';
@@ -36,6 +37,7 @@ interface ClipViewProps {
 function ClipMenu({ clip }: { clip: Clip }) {
   const store = useProjectStore.getState();
   const linked = useEditorUIStore((state) => state.linkedSelection);
+  const hasLook = useEditorUIStore((state) => state.copiedLook !== null);
   const items: { label: string; hint?: string; run: () => void; hidden?: boolean }[] = [
     { label: 'Podziel', hint: 'S', run: commands.splitAtPlayhead },
     { label: 'Kopiuj', hint: 'Ctrl+C', run: commands.copySelection },
@@ -51,6 +53,19 @@ function ClipMenu({ clip }: { clip: Clip }) {
       run: () => commands.detachAudio(clip.id),
       hidden: clip.type !== 'video' || clip.linkedClipId !== null,
     },
+    {
+      label: 'Zaznacz rytm markerami',
+      run: () => smart.markBeats(clip.id),
+      hidden: !isTimedClip(clip),
+    },
+    { label: 'Wytnij ciszę', run: () => smart.cutSilence(clip.id), hidden: !isTimedClip(clip) },
+    {
+      label: 'Wypełnij / dopasuj kadr',
+      run: () => smart.toggleFill(clip.id),
+      hidden: clip.type !== 'video' && clip.type !== 'image',
+    },
+    { label: 'Kopiuj wygląd', run: () => smart.copyLook(clip.id), hidden: !('transform' in clip) },
+    { label: 'Wklej wygląd', run: smart.pasteLook, hidden: !hasLook || !('transform' in clip) },
     { label: 'Rozłącz klipy', run: () => store.unlinkClip(clip.id), hidden: !clip.linkedClipId },
     { label: 'Usuń', hint: 'Del', run: () => commands.deleteSelection() },
     { label: 'Usuń i dosuń', hint: 'Shift+Del', run: () => commands.deleteSelection(true) },

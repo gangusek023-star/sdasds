@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Clip, Id } from '@/types/editor';
+import type { Clip, Id, VisualClip } from '@/types/editor';
 import { clamp } from '@/utils/time';
 import { useProjectStore } from './useProjectStore';
 
@@ -23,7 +23,9 @@ export type InspectorTab =
   | 'audio'
   | 'effects';
 export type TimelineTool = 'select' | 'blade';
-export type ModalName = 'export' | 'shortcuts';
+export type ModalName = 'export' | 'shortcuts' | 'montage';
+/** Panel that slides over the timeline on a phone. */
+export type Sheet = 'assets' | 'inspector' | null;
 export type PreviewZoom = 'fit' | 0.5 | 1 | 2;
 export type PreviewQuality = 1 | 0.5 | 0.25;
 
@@ -43,6 +45,10 @@ interface EditorUIState {
   /** Clip waiting for a chroma key colour picked from the picture. */
   colorPickClipId: Id | null;
   clipboard: Clip[];
+  copiedLook: VisualClip | null;
+  sheet: Sheet;
+  /** Shown instead of the playhead position, e.g. the edge being trimmed. */
+  previewTime: number | null;
   timelineScale: number;
   previewZoom: PreviewZoom;
   previewQuality: PreviewQuality;
@@ -62,6 +68,9 @@ interface EditorUIState {
   toggleLinkedSelection: () => void;
   setColorPickClip: (clipId: Id | null) => void;
   setClipboard: (clips: Clip[]) => void;
+  setCopiedLook: (clip: VisualClip) => void;
+  setSheet: (sheet: Sheet) => void;
+  setPreviewTime: (time: number | null) => void;
   setTimelineScale: (pixelsPerSecond: number) => void;
   setPreviewZoom: (zoom: PreviewZoom) => void;
   setPreviewQuality: (quality: PreviewQuality) => void;
@@ -86,6 +95,9 @@ export const useEditorUIStore = create<EditorUIState>()((set) => ({
   linkedSelection: true,
   colorPickClipId: null,
   clipboard: [],
+  copiedLook: null,
+  sheet: null,
+  previewTime: null,
   timelineScale: 60,
   previewZoom: 'fit',
   previewQuality: 1,
@@ -104,6 +116,9 @@ export const useEditorUIStore = create<EditorUIState>()((set) => ({
   toggleLinkedSelection: () => set((state) => ({ linkedSelection: !state.linkedSelection })),
   setColorPickClip: (colorPickClipId) => set({ colorPickClipId }),
   setClipboard: (clipboard) => set({ clipboard }),
+  setCopiedLook: (copiedLook) => set({ copiedLook }),
+  setSheet: (sheet) => set({ sheet }),
+  setPreviewTime: (previewTime) => set({ previewTime }),
   setTimelineScale: (pixelsPerSecond) =>
     set({ timelineScale: clamp(pixelsPerSecond, MIN_TIMELINE_SCALE, MAX_TIMELINE_SCALE) }),
   setPreviewZoom: (previewZoom) => set({ previewZoom }),
@@ -135,6 +150,8 @@ useProjectStore.subscribe(({ project }, previous) => {
       selectedClipIds: [],
       colorPickClipId: null,
       clipboard: [],
+      copiedLook: null,
+      previewTime: null,
     });
     return;
   }

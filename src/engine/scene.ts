@@ -193,6 +193,14 @@ export const FILTER_PRESETS: Record<
     label: 'Film',
     values: { contrast: 0.12, saturation: -0.1, highlights: -0.2, shadows: 0.2, grain: 0.35, tint: 0.06 },
   },
+  golden: {
+    label: 'Złota godzina',
+    values: { temperature: 0.6, tint: 0.12, exposure: 0.08, highlights: 0.15, vibrance: 0.25, vignette: 0.2 },
+  },
+  teal: { label: 'Morski', values: { temperature: -0.3, tint: -0.35, contrast: 0.18, vibrance: 0.25, shadows: 0.1 } },
+  faded: { label: 'Wyblakły', values: { contrast: -0.3, saturation: -0.3, shadows: 0.45, brightness: 0.06 } },
+  noir: { label: 'Noir', values: { saturation: -1, contrast: 0.45, vignette: 0.5, grain: 0.3 } },
+  vivid: { label: 'Soczysty', values: { saturation: 0.35, vibrance: 0.4, contrast: 0.2, sharpness: 0.25 } },
 };
 
 export function resolveColor(

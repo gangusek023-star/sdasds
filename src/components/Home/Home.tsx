@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from 'react';
 import { deleteProject, listProjects, type ProjectSummary } from '@/db/database';
 import type { Id } from '@/types/editor';
 import { formatDuration } from '@/utils/time';
-import { ASPECT_RATIOS } from '../Inspector/ProjectSettings';
 import { Modal } from '../ui/Modal';
 
 function Cover({ blob }: { blob: Blob | null }) {
@@ -20,6 +19,14 @@ function Cover({ blob }: { blob: Blob | null }) {
     <Film className="h-8 w-8 text-zinc-600" />
   );
 }
+
+const FORMATS = [
+  { label: '9:16', hint: 'TikTok, Reels', width: 1080, height: 1920 },
+  { label: '16:9', hint: 'YouTube', width: 1920, height: 1080 },
+  { label: '1:1', hint: 'Kwadrat', width: 1080, height: 1080 },
+  { label: '4:5', hint: 'Instagram', width: 1080, height: 1350 },
+  { label: '21:9', hint: 'Kino', width: 2520, height: 1080 },
+] as const;
 
 interface HomeProps {
   onOpen: (id: Id) => void;
@@ -42,33 +49,58 @@ export function Home({ onOpen, onCreate }: HomeProps) {
   return (
     <main className="h-full overflow-y-auto">
       <div className="mx-auto flex max-w-5xl flex-col gap-8 p-5 sm:p-8">
-        <h1 className="text-2xl font-semibold text-white">Edytor wideo</h1>
+        <header className="flex items-center gap-3">
+          <img src="./favicon.svg" alt="" className="h-11 w-11" />
+          <div>
+            <h1 className="text-2xl font-semibold text-white">Edytor wideo</h1>
+            <p className="text-zinc-400">Twoje filmy zostają na tym urządzeniu.</p>
+          </div>
+        </header>
         {error && (
           <p role="alert" className="rounded-md border border-playhead/50 bg-playhead/10 p-3">
             Ta przeglądarka blokuje zapis danych, więc projekty znikną po zamknięciu karty.
           </p>
         )}
         <section>
-          <h2 className="mb-3 font-medium">Nowy projekt</h2>
-          <div className="flex flex-wrap gap-2">
-            {ASPECT_RATIOS.map((ratio) => (
-              <button key={ratio.label} type="button" className="tile h-24 w-[4.6rem]" onClick={() => onCreate(ratio)}>
+          <button
+            type="button"
+            className="relative flex min-h-32 w-full items-end overflow-hidden rounded-2xl bg-gradient-to-br from-[#00d2ff] via-[#3b5bff] to-[#a02bff] p-5 text-left outline-none focus-visible:ring-2 focus-visible:ring-white"
+            onClick={() => onCreate(FORMATS[0]!)}
+          >
+            <Plus className="absolute right-4 top-4 h-10 w-10 text-white/90" strokeWidth={1.5} />
+            <span>
+              <span className="block text-xl font-semibold text-white">Nowy projekt</span>
+              <span className="block text-white/85">Pionowy film na telefon (9:16)</span>
+            </span>
+          </button>
+          <h2 className="mb-2 mt-5 text-zinc-400">Albo wybierz inny format</h2>
+          <div className="grid grid-cols-4 gap-2">
+            {FORMATS.slice(1).map((format) => (
+              <button
+                key={format.label}
+                type="button"
+                aria-label={`Nowy projekt ${format.label}`}
+                className="tile min-h-24"
+                onClick={() => onCreate(format)}
+              >
                 <span className="flex h-11 items-center">
                   <span
-                    className="flex items-center justify-center rounded border-2 border-accent"
-                    style={{ aspectRatio: `${ratio.width} / ${ratio.height}`, ...(ratio.width >= ratio.height ? { width: 42 } : { height: 42 }) }}
-                  >
-                    <Plus className="h-3.5 w-3.5 text-accent" />
-                  </span>
+                    className="block rounded border-2 border-accent bg-accent/15"
+                    style={{
+                      aspectRatio: `${format.width} / ${format.height}`,
+                      ...(format.width >= format.height ? { width: 42 } : { height: 42 }),
+                    }}
+                  />
                 </span>
-                {ratio.label}
+                <span className="text-zinc-100">{format.label}</span>
+                <span className="text-[11px] leading-tight text-zinc-500">{format.hint}</span>
               </button>
             ))}
           </div>
         </section>
         <section>
           <h2 className="mb-3 font-medium">Twoje projekty</h2>
-          {projects?.length === 0 && <p className="text-zinc-500">Nie masz jeszcze projektów. Wybierz format powyżej.</p>}
+          {projects?.length === 0 && <p className="text-zinc-500">Nie masz jeszcze projektów. Zacznij od przycisku powyżej.</p>}
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {projects?.map((project) => (
               <li key={project.id} className="overflow-hidden rounded-lg border border-line bg-panel">

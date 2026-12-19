@@ -1,4 +1,4 @@
-import { AudioLines, FolderOpen, Link, Loader2, Plus, Trash2, Upload } from 'lucide-react';
+import { AudioLines, FolderOpen, Link, Loader2, Plus, Trash2, Upload, Wand2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { importFiles, relinkAsset } from '@/engine/importMedia';
 import { useEditorUIStore } from '@/store/useEditorUIStore';
@@ -140,6 +140,19 @@ export function MediaTab() {
         {importing ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
         {importing ? 'Importuję…' : 'Importuj pliki'}
       </button>
+      {assets.some((asset) => asset.type !== 'audio') && (
+        <button
+          type="button"
+          className="flex min-h-14 items-center gap-3 rounded-xl bg-gradient-to-r from-[#7c3aed] to-[#00a3ff] px-4 text-left text-white outline-none focus-visible:ring-2 focus-visible:ring-white"
+          onClick={() => useEditorUIStore.getState().openModal('montage')}
+        >
+          <Wand2 className="h-5 w-5 shrink-0" />
+          <span>
+            <span className="block font-semibold">Automontaż</span>
+            <span className="block text-xs text-white/80">Film pocięty do rytmu muzyki, jednym przyciskiem</span>
+          </span>
+        </button>
+      )}
       <input
         ref={input}
         data-testid="media-input"
