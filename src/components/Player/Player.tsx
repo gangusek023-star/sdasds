@@ -17,6 +17,7 @@ import { useProjectStore } from '@/store/useProjectStore';
 import { formatTimecode } from '@/utils/time';
 import { ASPECT_RATIOS } from '../Inspector/ProjectSettings';
 import { Gizmo } from './Gizmo';
+import { KeyframeButton } from './KeyframeButton';
 
 function Timecode() {
   const fps = useProjectStore((state) => state.project.fps);
@@ -177,6 +178,9 @@ export function Player() {
             </select>
           </>
         )}
+        <KeyframeButton />
+        {/* On a phone the same choice is under Format. */}
+        {isDesktop && (
         <select
           aria-label="Proporcje"
           className={selectClass}
@@ -191,6 +195,7 @@ export function Player() {
           ))}
           {!ratio && <option value="custom">Własne</option>}
         </select>
+        )}
         <button
           type="button"
           className="icon-button"
