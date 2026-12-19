@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    @apply h-full overflow-hidden;
+  }
+  body {
+    @apply select-none bg-app font-sans text-sm text-zinc-200 antialiased;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  input,
+  textarea {
+    @apply select-text;
+  }
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: #3a3a48 transparent;
+  }
+}
+
+@layer components {
+  .field {
+    @apply w-full rounded-md border border-line bg-card px-2.5 py-2 text-zinc-100 outline-none focus-visible:border-accent;
+  }
+  .icon-button {
+    @apply inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md text-zinc-300 outline-none transition-colors hover:bg-card hover:text-white focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-30;
+  }
+  .icon-button[aria-pressed='true'] {
+    @apply bg-card text-accent;
+  }
+  .button {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md border border-line bg-card px-3 py-1.5 text-zinc-100 outline-none transition-colors hover:border-zinc-500 focus-visible:ring-2 focus-visible:ring-accent disabled:pointer-events-none disabled:opacity-40;
+  }
+  .button[aria-pressed='true'] {
+    @apply border-accent text-accent;
+  }
+  .button-primary {
+    @apply inline-flex min-h-9 items-center justify-center gap-2 rounded-md bg-accent px-4 py-1.5 font-semibold text-app outline-none transition-colors hover:bg-accent-mint focus-visible:ring-2 focus-visible:ring-white disabled:pointer-events-none disabled:opacity-40;
+  }
+  .tile {
+    @apply flex flex-col items-center justify-center gap-1 overflow-hidden rounded-lg border border-line bg-card p-2 text-center text-xs outline-none transition-colors hover:border-accent focus-visible:border-accent disabled:pointer-events-none disabled:opacity-40;
+  }
+  .tile[aria-pressed='true'] {
+    @apply border-accent text-accent;
+  }
+  .menu-item {
+    @apply flex cursor-default items-center justify-between gap-6 rounded px-2.5 py-2 outline-none data-[disabled]:opacity-40 data-[highlighted]:bg-line;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
