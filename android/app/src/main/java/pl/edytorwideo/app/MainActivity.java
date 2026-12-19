@@ -40,7 +40,8 @@ public final class MainActivity extends Activity {
             "svg", "image/svg+xml",
             "wasm", "application/wasm",
             "woff2", "font/woff2",
-            "woff", "font/woff");
+            "woff", "font/woff",
+            "mp3", "audio/mpeg");
 
     private WebView webView;
     private ValueCallback<Uri[]> pendingFiles;
