@@ -303,7 +303,7 @@ void main() {
     c.rgb = mix(c.rgb, toned, u_amount);
   } else if (u_type == 15) { // halftone
     float size = u_canvas.y / mix(140.0, 45.0, u_amount);
-    vec2 p = mat2(0.866, -0.5, 0.5, 0.866) * uv * u_canvas / size;
+    vec2 p = mat2(0.866, -0.5, 0.5, 0.866) * (uv * u_canvas) / size;
     vec2 center = (floor(p) + 0.5) * size * mat2(0.866, -0.5, 0.5, 0.866);
     c = tap(uv);
     vec4 cell = tap(center / u_canvas);
